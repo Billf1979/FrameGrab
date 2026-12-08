@@ -76,10 +76,10 @@ struct SettingsTab: View {
 
                 if let info = store.info {
                     Section("Output Preview") {
-                        LabeledContent("Video", "\(info.resolutionLabel) · \(info.fpsLabel)")
+                        LabeledContent("Video", value: "\(info.resolutionLabel) · \(info.fpsLabel)")
                         let out = settings.outputSize(for: info.displaySize)
-                        LabeledContent("Each photo", "\(Int(out.width))×\(Int(out.height))")
-                        LabeledContent("Format", settings.effectiveFormat.label)
+                        LabeledContent("Each photo", value: "\(Int(out.width))×\(Int(out.height))")
+                        LabeledContent("Format", value: settings.effectiveFormat.label)
                         if info.isHDR {
                             Text("This is an HDR video. Exported photos are converted to standard dynamic range, like a screenshot of the video.")
                                 .font(.caption)

@@ -41,8 +41,8 @@ struct VideoScreen<Content: View, Bottom: View>: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if store.info != nil {
-                    ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if store.info != nil {
                         VideoPickerButton(title: "Change Video")
                     }
                 }

@@ -7,6 +7,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A newer push cancels an older build that's still waiting.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     # GitHub's Apple-silicon Macs are often busy; try several Mac types at once.
@@ -18,7 +23,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -28,6 +33,7 @@ jobs:
 
       - name: Build (unsigned)
         run: |
+          set -o pipefail
           xcodebuild \
             -project FrameGrab.xcodeproj \
             -scheme FrameGrab \
@@ -38,7 +44,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build
+            build 2>&1 | tee build.log
+
+      - name: Report compile errors
+        if: failure()
+        run: |
+          # Turn each compiler error into a GitHub annotation so it's readable without opening the log.
+          grep -E "(error|fatal error): " build.log | sort -u | head -40 | while IFS= read -r line; do
+            echo "::error::${line}"
+          done
+          echo "::error title=Error summary::$(grep -E '(error|fatal error): ' build.log | sort -u | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
 
       - name: Package .ipa
         run: |
