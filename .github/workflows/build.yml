@@ -9,8 +9,14 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 30
+    # GitHub's Apple-silicon Macs are often busy; try several Mac types at once.
+    # Any one that succeeds produces the app.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +49,6 @@ jobs:
       - name: Upload FrameGrab.ipa
         uses: actions/upload-artifact@v4
         with:
-          name: FrameGrab-ipa
+          name: FrameGrab-ipa-${{ matrix.runner }}
           path: FrameGrab.ipa
           retention-days: 30
