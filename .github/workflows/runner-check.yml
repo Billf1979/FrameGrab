@@ -1,0 +1,18 @@
+# Diagnostic: which GitHub-hosted machines will pick up this repo's jobs?
+# Runs only when .github/runner-check.txt changes. Each job just prints the machine.
+name: Runner check
+
+on:
+  push:
+    paths: ['.github/runner-check.txt']
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-14, macos-15, macos-15-intel, macos-26, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - run: uname -a; sw_vers 2>/dev/null || true; ls /Applications 2>/dev/null | grep -i xcode || true
