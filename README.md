@@ -28,6 +28,14 @@ GitHub's cloud Macs build the app. Sideloadly on Windows installs it on your iPh
 4. Install **iTunes for Windows** from apple.com, not the Microsoft Store. Sideloadly needs its iPhone drivers.
 5. Install **Sideloadly** from sideloadly.io.
 
+### If GitHub won't build it (Codemagic)
+GitHub sometimes won't give an account any Mac machines: builds then sit in the queue and fail with
+"The job was not acquired by Runner". In that case, build on Codemagic instead, which has its own Macs:
+1. Go to codemagic.io and sign up with **GitHub**.
+2. Click **Add application**, choose GitHub, and pick **FrameGrab**. It finds `codemagic.yaml` in the repository.
+3. Click **Start new build**, choose the **FrameGrab unsigned IPA** workflow, and start it.
+4. When it's green, download **FrameGrab.ipa** from the build's **Artifacts**. Every later push to `main` builds automatically.
+
 ### Each time you install or renew it
 1. On GitHub, open **Actions â€º Build iPhone app** and click the latest green run.
    (No run yet? Click **Run workflow**.) Under **Artifacts** at the bottom, download **FrameGrab-ipa** and unzip it to get `FrameGrab.ipa`.
