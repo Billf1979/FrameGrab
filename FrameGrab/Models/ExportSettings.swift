@@ -111,6 +111,31 @@ struct ExportSettings: Codable, Equatable, Sendable {
     var customScale: Double = 1.0
     var customCompression: Double = 0.9
     var destination: ExportDestination = .photos
+    /// Keep HDR brightness when the video is HDR. Off by default; only offered where `HDRExport.isSupported`.
+    var exportHDR: Bool = false
+
+    init() {}
+
+    // Decode field by field so settings saved by older versions (without newer keys) still load.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        preset = try c.decodeIfPresent(QualityPreset.self, forKey: .preset) ?? .original
+        format = try c.decodeIfPresent(ImageFormat.self, forKey: .format) ?? .heic
+        customScale = try c.decodeIfPresent(Double.self, forKey: .customScale) ?? 1.0
+        customCompression = try c.decodeIfPresent(Double.self, forKey: .customCompression) ?? 0.9
+        destination = try c.decodeIfPresent(ExportDestination.self, forKey: .destination) ?? .photos
+        exportHDR = try c.decodeIfPresent(Bool.self, forKey: .exportHDR) ?? false
+    }
+
+    /// True when this export will write HDR photos for the given video.
+    func usesHDR(for info: VideoInfo?) -> Bool {
+        exportHDR && (info?.isHDR ?? false) && HDRExport.isSupported
+    }
+
+    /// Format actually written for this video (HDR always writes HEIC).
+    func outputFormat(for info: VideoInfo?) -> ImageFormat {
+        usesHDR(for: info) ? .heic : effectiveFormat
+    }
 
     var resolutionScale: Double {
         preset == .custom ? customScale : preset.resolutionScale
@@ -130,8 +155,9 @@ struct ExportSettings: Codable, Equatable, Sendable {
                height: (size.height * resolutionScale).rounded())
     }
 
-    var summary: String {
-        var parts = [effectiveFormat.label]
+    func summary(for info: VideoInfo?) -> String {
+        var parts = [outputFormat(for: info).label]
+        if usesHDR(for: info) { parts.append("HDR") }
         parts.append(preset == .original ? "Original quality" : preset.label)
         if resolutionScale < 1 { parts.append("\(Int(resolutionScale * 100))% size") }
         parts.append("to \(destination.label)")

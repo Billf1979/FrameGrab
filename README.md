@@ -30,7 +30,7 @@ GitHub's cloud Macs build the app. Sideloadly on Windows installs it on your iPh
 
 ### Each time you install or renew it
 1. On GitHub, open **Actions â€º Build iPhone app** and click the latest green run.
-   (No run yet? Click **Run workflow**.) Under **Artifacts** at the bottom, download **FrameGrab-ipa-…** (any of them) and unzip it to get `FrameGrab.ipa`.
+   (No run yet? Click **Run workflow**.) Under **Artifacts** at the bottom, download **FrameGrab-ipa** and unzip it to get `FrameGrab.ipa`.
 2. Plug your iPhone into the PC with a cable. Unlock it and tap **Trust** if asked.
 3. Open Sideloadly, drag `FrameGrab.ipa` in, type your Apple ID email, and click **Start**. Then enter your Apple ID password and the 2-factor code when asked.
 4. First time only, on the iPhone:

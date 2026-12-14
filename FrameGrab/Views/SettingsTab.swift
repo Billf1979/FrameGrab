@@ -56,12 +56,29 @@ struct SettingsTab: View {
                 } header: {
                     Text("File Format")
                 } footer: {
-                    if settings.format == .heic && !ImageEncoder.supportsHEIC {
+                    if settings.usesHDR(for: store.info) {
+                        Text("HDR export is on, so photos from this video are saved as HEIC.")
+                    } else if settings.format == .heic && !ImageEncoder.supportsHEIC {
                         Text("This device can't write HEIC, so JPEG will be used.")
                     } else if settings.format.isLossless {
                         Text(settings.format.detail + " The quality setting only affects resolution.")
                     } else {
                         Text(settings.format.detail)
+                    }
+                }
+
+                // Only for HDR videos, and only where HDR photos can be written (iOS 18+ with HEIC).
+                if let info = store.info, info.isHDR, HDRExport.isSupported {
+                    Section {
+                        Toggle("Export HDR", isOn: $store.settings.exportHDR)
+                    } header: {
+                        Text("HDR")
+                    } footer: {
+                        if settings.exportHDR {
+                            Text("Photos keep the video's HDR brightness and show in HDR in Photos, like your HDR photos. They're saved as HEIC and look normal on screens without HDR.")
+                        } else {
+                            Text("Off: photos are converted to standard dynamic range, like a screenshot of the video.")
+                        }
                     }
                 }
 
@@ -79,9 +96,12 @@ struct SettingsTab: View {
                         LabeledContent("Video", value: "\(info.resolutionLabel) · \(info.fpsLabel)")
                         let out = settings.outputSize(for: info.displaySize)
                         LabeledContent("Each photo", value: "\(Int(out.width))×\(Int(out.height))")
-                        LabeledContent("Format", value: settings.effectiveFormat.label)
-                        if info.isHDR {
-                            Text("This is an HDR video. Exported photos are converted to standard dynamic range, like a screenshot of the video.")
+                        let hdr = settings.usesHDR(for: info)
+                        LabeledContent("Format", value: settings.outputFormat(for: info).label + (hdr ? " (HDR)" : ""))
+                        if info.isHDR && !hdr {
+                            Text(HDRExport.isSupported
+                                 ? "This is an HDR video. Exported photos are converted to standard dynamic range unless Export HDR is on."
+                                 : "This is an HDR video. Exported photos are converted to standard dynamic range. HDR export needs iOS 18 or later.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

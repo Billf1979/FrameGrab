@@ -14,13 +14,10 @@ concurrency:
 
 jobs:
   build:
-    # GitHub's Apple-silicon Macs are often busy; try several Mac types at once.
-    # Any one that succeeds produces the app.
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15, macos-15-intel, macos-26]
-    runs-on: ${{ matrix.runner }}
+    # The Apple-silicon runners (macos-15, macos-26) never picked up this repo's jobs,
+    # and a run with a job stuck in the queue never shows green. The Intel runner has
+    # built every time, so use only that one: a successful build is a green run.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -64,6 +61,6 @@ jobs:
       - name: Upload FrameGrab.ipa
         uses: actions/upload-artifact@v4
         with:
-          name: FrameGrab-ipa-${{ matrix.runner }}
+          name: FrameGrab-ipa
           path: FrameGrab.ipa
           retention-days: 30

@@ -224,7 +224,7 @@ struct ExportBar: View {
             .controlSize(.large)
             .disabled(count == 0)
 
-            Text(store.settings.summary)
+            Text(store.settings.summary(for: store.info))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

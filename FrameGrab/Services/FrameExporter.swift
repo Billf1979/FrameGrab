@@ -23,13 +23,24 @@ struct ExportResult: Sendable {
     let fileURLs: [URL]
 }
 
+enum HDRExport {
+    /// Reading HDR frames (`AVAssetImageGenerator.dynamicRangePolicy`) and writing
+    /// ISO gain-map HEIC (which Photos shows as HDR) both need iOS 18.
+    static var isSupported: Bool {
+        if #available(iOS 18.0, *) { return ImageEncoder.supportsHEIC }
+        return false
+    }
+}
+
 enum ImageEncoder {
     static let supportsHEIC: Bool = {
         let types = CGImageDestinationCopyTypeIdentifiers() as? [String] ?? []
         return types.contains(UTType.heic.identifier)
     }()
 
-    static func encode(_ image: CGImage, format: ImageFormat, quality: Double) throws -> Data {
+    /// `hdrGainMap`: `image` is an HDR frame; write an SDR base image plus an ISO gain map,
+    /// the HDR format Photos displays with HDR brightness (and shows normally on SDR screens).
+    static func encode(_ image: CGImage, format: ImageFormat, quality: Double, hdrGainMap: Bool = false) throws -> Data {
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, format.utType.identifier as CFString, 1, nil) else {
             throw ExportError.encodingFailed
@@ -37,6 +48,9 @@ enum ImageEncoder {
         var props: [CFString: Any] = [:]
         if !format.isLossless {
             props[kCGImageDestinationLossyCompressionQuality] = quality
+        }
+        if hdrGainMap, #available(iOS 18.0, *) {
+            props[kCGImageDestinationEncodeRequest] = kCGImageDestinationEncodeToISOGainmap
         }
         CGImageDestinationAddImage(dest, image, props as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { throw ExportError.encodingFailed }
@@ -71,10 +85,14 @@ enum FrameExporter {
         baseName: String,
         progress: @Sendable (Int) async -> Void
     ) async throws -> ExportResult {
-        let format = settings.effectiveFormat
+        let hdr = settings.usesHDR(for: info)
+        let format = settings.outputFormat(for: info)
 
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
+        if hdr, #available(iOS 18.0, *) {
+            generator.dynamicRangePolicy = .matchSource // HDR frames instead of tone-mapped SDR
+        }
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
         if settings.resolutionScale < 1 {
@@ -97,9 +115,9 @@ enum FrameExporter {
 
             let image = try await generator.image(at: info.time(forFrame: frame)).image
             let data = try autoreleasepool {
-                try ImageEncoder.encode(image, format: format, quality: settings.compressionQuality)
+                try ImageEncoder.encode(image, format: format, quality: settings.compressionQuality, hdrGainMap: hdr)
             }
-            let name = "\(baseName)_frame\(String(format: "%06d", frame + 1)).\(format.fileExtension)"
+            let name = "\(baseName)_frame\(String(format: "%06d", frame + 1))\(hdr ? "_HDR" : "").\(format.fileExtension)"
 
             if let folder {
                 let url = folder.appendingPathComponent(name)
